@@ -1,0 +1,7 @@
+# Biblioteki potrzebne do treningu, testów i kontroli kodu.
+# Zakresy wersji chronią przed niespodziewanymi zmianami w nowych wydaniach.
+scikit-learn>=1.5,<2   # model (Random Forest) i zbiór danych Iris
+numpy>=1.26,<3         # operacje na tablicach, walidacja danych
+joblib>=1.4,<2         # zapis wytrenowanego modelu do pliku
+pytest>=8,<10          # testy jednostkowe
+ruff>=0.9,<1           # kontrola jakości kodu (linter)

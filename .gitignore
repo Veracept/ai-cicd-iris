@@ -1,0 +1,18 @@
+# --- Środowisko Pythona ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# --- Wyniki treningu ---
+# Model ma być trenowany w GitHub Actions, dlatego NIE trzymamy go w repozytorium.
+artifacts/
+*.joblib
+
+# --- Sekrety (nigdy nie commitujemy kluczy ani haseł) ---
+.env
+.aws/
+
+# --- Materiały z zajęć (PDF z treścią zadania, notatki) zostają tylko lokalnie ---
+project/

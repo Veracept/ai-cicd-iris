@@ -1,0 +1,14 @@
+# Konfiguracja narzędzi (bez instalowania projektu jako paczki).
+
+[tool.pytest.ini_options]
+# Pozwala testom importować kod jako `from src.model import ...`.
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F - błędy stylu i błędy logiczne (np. nieużywane importy), I - kolejność importów.
+select = ["E", "F", "I"]

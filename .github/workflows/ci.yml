@@ -1,0 +1,103 @@
+# Pipeline CI/CD dla modelu Iris.
+#
+# Przebieg:  push / pull request do main
+#              -> job "build":  kontrola kodu -> testy -> trening -> ocena -> artefakty
+#              -> job "deploy": wysyłka modelu i raportu do Amazon S3
+#                 (TYLKO po udanym "build" i TYLKO przy push na main, nigdy z PR)
+#
+# Logowanie do AWS odbywa się przez OIDC - w repozytorium NIE ma żadnych kluczy AWS.
+
+name: AI CI-CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # pozwala uruchomić workflow ręcznie z zakładki Actions
+
+# Domyślnie minimalne uprawnienia: tylko odczyt kodu repozytorium.
+permissions:
+  contents: read
+
+env:
+  MIN_ACCURACY: "0.85" # bramka jakości - poniżej tej wartości workflow kończy się błędem
+
+jobs:
+  # -------------------------------------------------------------------------
+  # JOB 1: sprawdzenie kodu, testy, trening i ocena modelu
+  # -------------------------------------------------------------------------
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie kodu z repozytorium
+        uses: actions/checkout@v4
+
+      - name: Instalacja Pythona 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip # przyspiesza kolejne przebiegi (pip nie pobiera wszystkiego od nowa)
+
+      - name: Instalacja zależności
+        run: python -m pip install -r requirements.txt
+
+      - name: Kontrola kodu (ruff)
+        run: python -m ruff check .
+
+      - name: Testy jednostkowe (pytest)
+        run: python -m pytest -v
+
+      - name: Trening i ocena modelu
+        # Skrypt kończy się błędem, jeśli accuracy < MIN_ACCURACY -> job "build" jest czerwony.
+        run: python -m src.train --min-accuracy "$MIN_ACCURACY"
+
+      - name: Zapis modelu i raportu jako artefakt
+        # always() = wykonaj także po błędzie, żeby raport z nieudanego treningu był dostępny.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-and-report
+          path: artifacts/
+          retention-days: 14 # po 14 dniach GitHub sam usuwa artefakt
+          if-no-files-found: warn
+
+  # -------------------------------------------------------------------------
+  # JOB 2: publikacja do Amazon S3 przez OIDC
+  # -------------------------------------------------------------------------
+  deploy:
+    needs: build # uruchamia się dopiero, gdy "build" zakończył się sukcesem
+    # Warunki publikacji:
+    #  - zdarzenie push (nie pull request),
+    #  - zaufana gałąź main,
+    #  - skonfigurowana zmienna AWS_ROLE_ARN (dopóki AWS nie jest gotowy, job jest pomijany).
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # pozwala pobrać token OIDC od GitHuba - bez tego logowanie do AWS nie zadziała
+    steps:
+      - name: Pobranie artefaktu z joba build
+        uses: actions/download-artifact@v4
+        with:
+          name: model-and-report
+          path: artifacts/
+
+      - name: Logowanie do AWS przez OIDC (bez stałych kluczy)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Wysyłka modelu i raportu do S3
+        env:
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+        # Każdy commit trafia do osobnego folderu: models/<hash commita>/
+        # Używamy "cp" (wymaga tylko s3:PutObject), a nie "sync" (wymagałby s3:ListBucket).
+        run: |
+          aws s3 cp artifacts/model.joblib "s3://${S3_BUCKET}/models/${GITHUB_SHA}/model.joblib"
+          aws s3 cp artifacts/report.json  "s3://${S3_BUCKET}/models/${GITHUB_SHA}/report.json"
+          echo "Wysłano do s3://${S3_BUCKET}/models/${GITHUB_SHA}/"
