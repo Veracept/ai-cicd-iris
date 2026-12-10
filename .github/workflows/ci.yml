@@ -50,7 +50,7 @@ jobs:
 
       - name: Trening i ocena modelu
         # Skrypt kończy się błędem, jeśli accuracy < MIN_ACCURACY -> job "build" jest czerwony.
-        run: python -m src.train --min-accuracy "$MIN_ACCURACY"
+        run: python -m src.train --min-accuracy "$MIN_ACCURACY" --n-estimators 1 --max-depth 1
 
       - name: Zapis modelu i raportu jako artefakt
         # always() = wykonaj także po błędzie, żeby raport z nieudanego treningu był dostępny.
