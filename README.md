@@ -4,6 +4,8 @@ Prosty model klasyfikacji kwiatów Iris oraz automatyczny proces CI/CD, który p
 push / pull request do `main` sprawdza kod, uruchamia testy, trenuje model, ocenia jego
 jakość i (tylko z gałęzi `main`) wysyła model oraz raport do Amazon S3.
 
+Przewodnik po projekcie (schemat, linki, opis punktów zadania): https://veracept.github.io/ai-cicd-iris/
+
 ## Struktura
 
 ```text

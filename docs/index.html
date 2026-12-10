@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Przewodnik prezentacji ai-cicd-iris</title>
+<meta name="claude:search" content="Przewodnik do prezentacji projektu CI/CD dla modelu AI: model Iris trenowany w GitHub Actions i publikowany do AWS S3 przez OIDC, z opcjonalnym API na Lambdzie i API Gateway. Strona w stylu dokumentu Markdown ze schematem pipeline'u, linkami do repozytorium, przebiegów i konsoli AWS oraz zwijanymi podpowiedziami i pytaniami.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: reference document read during a talk, calm and exact
+   IDEA a rendered README.md on GitHub, the project's own documentation grown into a guide
+   PICTURE the pipeline drawn as three lanes of stations: every push, only main, client request
+   COLOUR white paper, near-black ink, GitHub link blue, green for pass, red for the gate, AWS orange for cloud stations
+   TYPE Inter for text and headings, JetBrains Mono for code, paths and ARNs
+   LAYOUT narrow 980px document column; sticky section links; pipeline full column width; tables in scroll wrappers; phone stacks lanes vertically */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1117);--ink:light-dark(#1f2328,#e6edf3);--mute:light-dark(#59636e,#9198a1);--line:light-dark(#d1d9e0,#30363d);--soft:light-dark(#f6f8fa,#151b23);--link:light-dark(#0969da,#4493f8);--ok:light-dark(#1a7f37,#3fb950);--bad:light-dark(#cf222e,#f85149);--aws:light-dark(#c45500,#ff9a3c);--okbg:light-dark(#dafbe1,#12261a);--badbg:light-dark(#ffebe9,#2d1517);--awsbg:light-dark(#fff1e5,#2a1a0c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:4px}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(16px,4vw)}
+header.top{border-bottom:1px solid var(--line);padding:36px 0 22px}
+.crumb{font:14px/1.4 "JetBrains Mono",monospace;color:var(--mute);margin:0 0 14px}
+.crumb a{color:var(--mute)}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+.lead{font-size:17px;max-width:68ch;margin:0}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.b{display:inline-flex;font:500 13px/1 Inter,sans-serif;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.b span{padding:5px 8px;background:var(--soft)}
+.b span+span{color:#fff;background:var(--ok)}
+.b.aws span+span{background:var(--aws)}
+.b.info span+span{background:var(--link)}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px 0;white-space:nowrap}
+nav.toc a{flex:none;font-size:14px;color:var(--ink);padding:6px 10px;border-radius:6px}
+nav.toc a:hover{background:var(--soft);text-decoration:none}
+.scroll{overflow-x:auto}
+section{padding:8px 0 20px}
+h2{font-size:26px;line-height:1.2;letter-spacing:-.01em;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h2 a.h{color:var(--line);margin-right:8px;font-weight:400}
+h2 a.h:hover{color:var(--link);text-decoration:none}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+ul,ol{padding-left:22px;margin:0 0 12px;max-width:72ch}
+li{margin:3px 0}
+code{font:14px/1.5 "JetBrains Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.code{position:relative;margin:0 0 14px}
+pre{overflow-x:auto;margin:0;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font:14px/1.55 "JetBrains Mono",monospace}
+pre code{background:none;border:0;padding:0;overflow-wrap:normal}
+.copy{position:absolute;top:8px;right:8px;font:500 13px Inter,sans-serif;min-height:32px;padding:4px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.copy:hover{background:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+.tbl{overflow-x:auto;margin:0 0 14px}
+.st{white-space:nowrap;font-weight:600}
+.st.ok{color:var(--ok)}
+.st.bad{color:var(--bad)}
+.note{border-left:4px solid var(--link);padding:6px 14px;margin:0 0 14px;color:var(--ink);background:var(--soft);border-radius:0 6px 6px 0}
+.note p:last-child{margin:0}
+details{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;background:var(--bg)}
+summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style-position:inside;min-height:44px;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--mute);transition:transform .15s}
+details[open] summary::before{transform:rotate(90deg)}
+details>div{padding:0 16px 12px;border-top:1px solid var(--line);padding-top:12px}
+details.hint summary{color:var(--link)}
+details.q summary{font-weight:500}
+/* pipeline */
+.pipe{border:1px solid var(--line);border-radius:10px;padding:18px;margin:24px 0 8px;background:var(--soft)}
+.lane{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0}
+.lane+.lane{border-top:1px dashed var(--line)}
+.lane h4{margin:0;font-size:14px;line-height:1.3}
+.lane h4 small{display:inline;margin-left:8px;font-weight:400;color:var(--mute);font-size:13px}
+.st-row{display:flex;flex-wrap:wrap;gap:6px 22px}
+.n{position:relative;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;line-height:1.25;color:var(--ink);flex:1 1 92px}
+.n b{display:block;font-weight:600}
+.n i{font-style:normal;color:var(--mute);font-size:13px}
+.n:not(:last-child)::after{content:"→";position:absolute;right:-17px;top:50%;transform:translateY(-50%);color:var(--mute)}
+a.n:hover{border-color:var(--link);text-decoration:none}
+.n.gate{border-color:var(--bad);background:var(--badbg)}
+.n.gate b{color:var(--bad)}
+.n.aws{border-color:var(--aws);background:var(--awsbg)}
+.n.ok{border-color:var(--ok);background:var(--okbg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+.legend .l1::before{background:var(--badbg);border-color:var(--bad)}
+.legend .l2::before{background:var(--awsbg);border-color:var(--aws)}
+.legend .l3::before{background:var(--okbg);border-color:var(--ok)}
+/* timeline of the demo */
+.tl{list-style:none;padding:0;margin:0 0 14px;max-width:none}
+.tl li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:14px}
+.dot.r{background:var(--bad)}
+.dot.g{background:var(--ok)}
+.tl p{margin:2px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:0 0 16px}
+.fg{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.fg b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fg span{font-size:13px;color:var(--mute)}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0 40px;font-size:14px;color:var(--mute)}
+@media(max-width:600px){
+.lane{grid-template-columns:minmax(0,1fr);gap:8px}
+.st-row{flex-direction:column;gap:14px}
+.n:not(:last-child)::after{content:"↓";right:auto;left:14px;top:auto;bottom:-17px;transform:none}
+table{font-size:13px}
+th,td{padding:6px 6px}
+.stack thead{display:none}
+.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}
+.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px}
+.stack td::before{content:attr(data-l);color:var(--mute);flex:none;max-width:40%}
+.stack td>*{text-align:right}
+}
+@media(prefers-reduced-motion:reduce){summary::before{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<p class="crumb"><a href="https://github.com/Veracept/ai-cicd-iris">Veracept/ai-cicd-iris</a> / docs / index.md</p>
+<h1>CI/CD dla modelu AI z GitHub Actions i AWS</h1>
+<p class="lead">Model klasyfikacji kwiatów Iris jest trenowany w GitHub Actions przy każdym pushu i pull requeście. Słaby model zatrzymuje pipeline. Dobry model trafia z gałęzi <code>main</code> do Amazon S3 przez OIDC, bez kluczy, a stamtąd do publicznego API na AWS Lambda.</p>
+<div class="badges">
+<span class="b"><span>AI CI-CD</span><span>passing</span></span>
+<span class="b"><span>accuracy</span><span>0.90 ≥ 0.85</span></span>
+<span class="b"><span>testy</span><span>35 passed</span></span>
+<span class="b aws"><span>region</span><span>eu-north-1</span></span>
+<span class="b info"><span>klucze AWS w repo</span><span>0</span></span>
+</div>
+</div></header>
+
+<nav class="toc"><div class="wrap scroll">
+<a href="#schemat">Schemat</a><a href="#linki">Linki</a><a href="#model">1. Model</a><a href="#actions">2. GitHub Actions</a><a href="#pokaz">Pokaz ❌→✅</a><a href="#aws">3. AWS</a><a href="#api">4. Lambda + API</a><a href="#bezpieczenstwo">5. Bezpieczeństwo i koszty</a><a href="#wymagania">Mapa wymagań</a><a href="#pytania">Pytania</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="schemat">
+<div class="pipe" role="img" aria-label="Schemat pipeline'u w trzech torach">
+<div class="lane"><h4>Każdy push i PR<small>job <code>build</code></small></h4>
+<div class="st-row">
+<a class="n" href="#actions"><b>checkout</b><i>kod z repo</i></a>
+<a class="n" href="#actions"><b>ruff</b><i>kontrola kodu</i></a>
+<a class="n" href="#model"><b>pytest</b><i>35 testów</i></a>
+<a class="n" href="#model"><b>trening</b><i>Random Forest</i></a>
+<a class="n gate" href="#pokaz"><b>bramka jakości</b><i>accuracy ≥ 0.85</i></a>
+<a class="n" href="#actions"><b>artefakt</b><i>14 dni</i></a>
+</div></div>
+<div class="lane"><h4>Tylko push na main<small>job <code>deploy</code></small></h4>
+<div class="st-row">
+<a class="n aws" href="#aws"><b>OIDC</b><i>token GitHuba</i></a>
+<a class="n aws" href="#aws"><b>rola IAM</b><i>tylko PutObject</i></a>
+<a class="n aws" href="#aws"><b>S3 models/</b><i>&lt;commit&gt;/ · 30 dni</i></a>
+<a class="n aws" href="#api"><b>S3 serving/</b><i>model.json</i></a>
+</div></div>
+<div class="lane"><h4>Żądanie klienta<small>opcjonalne API</small></h4>
+<div class="st-row">
+<a class="n" href="#api"><b>POST /predict</b><i>JSON z cechami</i></a>
+<a class="n aws" href="#api"><b>API Gateway</b><i>HTTP API</i></a>
+<a class="n aws" href="#api"><b>Lambda</b><i>czysty Python</i></a>
+<a class="n ok" href="#api"><b>odpowiedź</b><i>200 / 400</i></a>
+</div></div>
+<div class="legend"><span class="l1">może zatrzymać pipeline</span><span class="l2">zasób AWS</span><span class="l3">wynik dla klienta</span></div>
+</div>
+</section>
+
+<section id="linki">
+<h2><a class="h" href="#linki">#</a>Wszystkie linki</h2>
+<div class="note"><p>Linki do GitHuba są publiczne. Linki do konsoli AWS wymagają zalogowania do projektu (konto <code>961626812375</code>, region <code>eu-north-1</code>).</p></div>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Co</th><th>GitHub</th></tr></thead>
+<tbody>
+<tr><td>Repozytorium</td><td><a href="https://github.com/Veracept/ai-cicd-iris">Veracept/ai-cicd-iris</a></td></tr>
+<tr><td>Wszystkie przebiegi</td><td><a href="https://github.com/Veracept/ai-cicd-iris/actions">Actions</a></td></tr>
+<tr><td>Definicja pipeline'u</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml">.github/workflows/ci.yml</a></td></tr>
+<tr><td>Pull request z pokazem</td><td><a href="https://github.com/Veracept/ai-cicd-iris/pull/1">PR #1</a> · <a href="https://github.com/Veracept/ai-cicd-iris/pull/1/commits">commity</a> · <a href="https://github.com/Veracept/ai-cicd-iris/pull/1/files">zmiany</a></td></tr>
+<tr><td>Przebieg ❌ (bramka)</td><td><a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573194087">run 48573194087</a></td></tr>
+<tr><td>Przebieg ✅ (poprawka)</td><td><a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573418893">run 48573418893</a></td></tr>
+<tr><td>Deploy po merge</td><td><a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573660169">run 48573660169</a></td></tr>
+<tr><td>Zmienne (nie sekrety)</td><td><a href="https://github.com/Veracept/ai-cicd-iris/settings/variables/actions">Settings → Variables</a> <small>(tylko właściciel)</small></td></tr>
+</tbody></table></div>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Co</th><th>Konsola AWS</th></tr></thead>
+<tbody>
+<tr><td>Bucket S3</td><td><a href="https://eu-north-1.console.aws.amazon.com/s3/buckets/ai-cicd-iris-961626812375-eu-north-1-an?region=eu-north-1&amp;tab=objects">obiekty</a> · <a href="https://eu-north-1.console.aws.amazon.com/s3/buckets/ai-cicd-iris-961626812375-eu-north-1-an?region=eu-north-1&amp;tab=management">lifecycle</a> · <a href="https://eu-north-1.console.aws.amazon.com/s3/buckets/ai-cicd-iris-961626812375-eu-north-1-an?region=eu-north-1&amp;tab=permissions">uprawnienia</a> · <a href="https://eu-north-1.console.aws.amazon.com/s3/buckets/ai-cicd-iris-961626812375-eu-north-1-an?region=eu-north-1&amp;tab=properties">szyfrowanie</a></td></tr>
+<tr><td>Dostawca OIDC</td><td><a href="https://console.aws.amazon.com/iam/home#/identity_providers/details/OPENID/arn%3Aaws%3Aiam%3A%3A961626812375%3Aoidc-provider%2Ftoken.actions.githubusercontent.com">token.actions.githubusercontent.com</a></td></tr>
+<tr><td>Rola dla GitHuba</td><td><a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-ai-cicd-iris?section=trust_relationships">trust policy</a> · <a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-ai-cicd-iris?section=permissions">uprawnienia</a></td></tr>
+<tr><td>Rola Lambdy</td><td><a href="https://console.aws.amazon.com/iam/home#/roles/details/iris-predict-lambda-role?section=permissions">iris-predict-lambda-role</a></td></tr>
+<tr><td>Funkcja Lambda</td><td><a href="https://eu-north-1.console.aws.amazon.com/lambda/home?region=eu-north-1#/functions/iris-predict?tab=code">kod</a> · <a href="https://eu-north-1.console.aws.amazon.com/lambda/home?region=eu-north-1#/functions/iris-predict?tab=monitoring">monitoring</a> · <a href="https://eu-north-1.console.aws.amazon.com/lambda/home?region=eu-north-1#/functions/iris-predict?tab=configure">konfiguracja</a></td></tr>
+<tr><td>API Gateway</td><td><a href="https://eu-north-1.console.aws.amazon.com/apigateway/main/api-detail?api=dfiksalqvj&amp;region=eu-north-1">iris-predict-api</a> · <a href="https://eu-north-1.console.aws.amazon.com/apigateway/main/develop/routes?api=dfiksalqvj&amp;region=eu-north-1">trasy</a></td></tr>
+<tr><td>Logi Lambdy</td><td><a href="https://eu-north-1.console.aws.amazon.com/cloudwatch/home?region=eu-north-1#logsV2:log-groups/log-group/$252Faws$252Flambda$252Firis-predict">/aws/lambda/iris-predict</a></td></tr>
+<tr><td>Historia logowań OIDC</td><td><a href="https://eu-north-1.console.aws.amazon.com/cloudtrail/home?region=eu-north-1#/events">CloudTrail → Event history</a> <small>(filtr: AssumeRoleWithWebIdentity)</small></td></tr>
+<tr><td>Budżet</td><td><a href="https://us-east-1.console.aws.amazon.com/costmanagement/home#/budgets">AWS Budgets</a> · <a href="https://us-east-1.console.aws.amazon.com/costmanagement/home#/free-tier">Free Tier</a> · <a href="https://settings.aws.com/">AWS Settings</a></td></tr>
+</tbody></table></div>
+<p>Endpoint API: <code>https://dfiksalqvj.execute-api.eu-north-1.amazonaws.com/predict</code></p>
+</section>
+
+<section id="model">
+<h2><a class="h" href="#model">#</a>1. Model AI</h2>
+<p>Zbiór Iris ma 150 kwiatów, 4 cechy (długość i szerokość działki kielicha i płatka, w cm) i 3 gatunki. Dane dzielone są 80/20 ze stałym ziarnem <code>random_state=42</code> i zachowaniem proporcji klas, więc wynik jest powtarzalny lokalnie i w chmurze. Model to las losowy: 100 drzew decyzyjnych głosuje nad gatunkiem.</p>
+<div class="figs">
+<div class="fg"><b>120 / 30</b><span>próbek trening / test</span></div>
+<div class="fg"><b>0.90</b><span>accuracy (27 z 30)</span></div>
+<div class="fg"><b>0.85</b><span>próg jakości</span></div>
+<div class="fg"><b>35</b><span>testów jednostkowych</span></div>
+</div>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Plik</th><th>Rola</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py"><code>src/model.py</code></a></td><td>dane, <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py#L21">walidacja wejścia</a>, trening, ocena, <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py#L90">eksport do JSON</a></td></tr>
+<tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/train.py"><code>src/train.py</code></a></td><td>trening + raport + <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/train.py#L99-L105">bramka jakości (exit 1)</a></td></tr>
+<tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/tests/test_model.py"><code>tests/test_model.py</code></a></td><td>trening, jakość, predykcja i 9 rodzajów złych danych</td></tr>
+<tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/requirements.txt"><code>requirements.txt</code></a></td><td>zależności z zakresami wersji</td></tr>
+</tbody></table></div>
+<p>Złe dane, które model odrzuca: pusta lista, brak zagnieżdżenia, za mało lub za dużo cech, tekst, <code>None</code>, NaN, nieskończoność, wartości ujemne.</p>
+<details class="hint"><summary>Podpowiedź do tej części</summary><div>
+<ul>
+<li>W repozytorium nie ma pliku modelu: <code>.gitignore</code> wyklucza <code>*.joblib</code> i <code>artifacts/</code>. Model powstaje dopiero w GitHub Actions, co spełnia wymóg „nie wczytywany z wcześniej przygotowanego pliku”.</li>
+<li>Testy złych danych używają <code>pytest.mark.parametrize</code>: jeden test, 9 przypadków, każdy z czytelną nazwą w logu (np. <code>tekst-zamiast-liczby</code>).</li>
+<li>Raport <code>report.json</code> zapisuje się także przy porażce, więc widać, dlaczego pipeline stanął.</li>
+</ul></div></details>
+</section>
+
+<section id="actions">
+<h2><a class="h" href="#actions">#</a>2. GitHub Actions</h2>
+<p>Workflow <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml">ci.yml</a> ma dwa joby. <code>build</code> działa przy każdym pushu i pull requeście do <code>main</code>. <code>deploy</code> działa dopiero po udanym <code>build</code> i tylko przy pushu na <code>main</code>.</p>
+<div class="tbl"><table>
+<thead><tr><th>Element</th><th>Gdzie w pliku</th></tr></thead>
+<tbody>
+<tr><td>wyzwalacze push / pull_request</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L12-L17">L12–17</a></td></tr>
+<tr><td>domyślnie tylko odczyt kodu</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L20-L21">L20–21</a></td></tr>
+<tr><td>próg <code>MIN_ACCURACY: 0.85</code></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L24">L24</a></td></tr>
+<tr><td>ruff → pytest → trening</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L45-L55">L45–55</a></td></tr>
+<tr><td>artefakt, <code>retention-days: 14</code></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L57-L65">L57–65</a></td></tr>
+<tr><td>warunek publikacji (push + main)</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L72-L79">L72–79</a></td></tr>
+<tr><td><code>id-token: write</code> dla OIDC</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L81-L83">L81–83</a></td></tr>
+</tbody></table></div>
+<details class="hint"><summary>Podpowiedź do tej części</summary><div>
+<ul>
+<li>Krok z artefaktem ma <code>if: always()</code>, więc raport zapisuje się nawet po czerwonym treningu. Widać to w sekcji Artifacts nieudanego przebiegu.</li>
+<li>W zakładce Actions przy przebiegu z PR job <code>deploy</code> jest szary („skipped”). To warunek z L72–79, a nie błąd.</li>
+<li>Uprawnienie <code>id-token: write</code> ma tylko job <code>deploy</code>. Job <code>build</code> nie może nawet poprosić o token AWS.</li>
+</ul></div></details>
+</section>
+
+<section id="pokaz">
+<h2><a class="h" href="#pokaz">#</a>Nieudany przebieg, poprawka, udany przebieg</h2>
+<p>Scenariusz z <a href="https://github.com/Veracept/ai-cicd-iris/pull/1">PR #1</a>: „przyspieszenie” treningu do jednego drzewa o głębokości 1. Kod i testy są w porządku, więc błąd wychwytuje dopiero bramka jakości.</p>
+<ol class="tl">
+<li><span class="dot r">✕</span><div><b><a href="https://github.com/Veracept/ai-cicd-iris/commit/418b2d2">418b2d2</a> Szybszy trening w CI: 1 drzewo o głębokości 1</b>
+<p>Przebieg <a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573194087">48573194087</a>: ruff ✓, pytest ✓, trening ✗ <code>BŁĄD: accuracy 0.6667 jest poniżej progu 0.85.</code> Deploy się nie uruchomił.</p></div></li>
+<li><span class="dot g">✓</span><div><b><a href="https://github.com/Veracept/ai-cicd-iris/commit/36ec883">36ec883</a> Poprawka: przywrócenie domyślnych parametrów treningu</b>
+<p>Przebieg <a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573418893">48573418893</a>: <code>OK: accuracy 0.9000 >= 0.85. Model zapisany.</code> Deploy pominięty, bo to PR.</p></div></li>
+<li><span class="dot g">✓</span><div><b><a href="https://github.com/Veracept/ai-cicd-iris/commit/7f8949f">7f8949f</a> Merge pull request #1</b>
+<p>Przebieg <a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573660169">48573660169</a> na <code>main</code>: build ✓, deploy ✓, pliki w <code>s3://…/models/7f8949f…/</code>.</p></div></li>
+</ol>
+<details class="hint"><summary>Podpowiedź do tej części</summary><div>
+<ul>
+<li>Merge zrobiony „merge commitem”, więc oba commity, zły i poprawka, zostały w historii <code>main</code>.</li>
+<li>W czerwonym przebiegu raport z accuracy 0.6667 jest w Artifacts. GitHub usuwa go po 14 dniach (ok. 24 grudnia), a log z błędem zostaje 90 dni.</li>
+<li>Drugi, mniej zaplanowany przykład porażki: <a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48566928500/attempts/1">pierwsza próba deployu</a> padła na logowaniu OIDC (opis w części AWS).</li>
+</ul></div></details>
+</section>
+
+<section id="aws">
+<h2><a class="h" href="#aws">#</a>3. AWS: S3, IAM i OIDC</h2>
+<h3>Jak GitHub loguje się do AWS bez kluczy</h3>
+<ol>
+<li>Job <code>deploy</code> prosi GitHub o podpisany token OIDC. W tokenie jest m.in. <code>sub</code>: z jakiego repo i gałęzi pochodzi.</li>
+<li>Akcja <code>configure-aws-credentials</code> wysyła token do AWS STS (<code>AssumeRoleWithWebIdentity</code>).</li>
+<li>AWS sprawdza podpis u zarejestrowanego dostawcy OIDC i porównuje <code>aud</code> i <code>sub</code> z trust policy roli.</li>
+<li>Gdy się zgadzają, AWS wydaje poświadczenia ważne najwyżej 1 godzinę. Po jobie przestają istnieć.</li>
+</ol>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Zasób</th><th>Konfiguracja</th></tr></thead>
+<tbody>
+<tr><td>Bucket <code>ai-cicd-iris-961626812375-eu-north-1-an</code></td><td>publiczny dostęp zablokowany, szyfrowanie SSE-S3</td></tr>
+<tr><td><code>models/&lt;commit&gt;/</code></td><td><code>model.joblib</code>, <code>model.json</code>, <code>report.json</code>, usuwane po 30 dniach (reguła <code>expire-old-models</code>)</td></tr>
+<tr><td><code>serving/model.json</code></td><td>aktualny model dla API, nadpisywany przy deployu, poza lifecycle</td></tr>
+<tr><td>reguła <code>abort-incomplete-mpu</code></td><td>nieukończone uploady sprzątane po 1 dniu</td></tr>
+<tr><td>rola <code>github-actions-ai-cicd-iris</code></td><td>tylko <code>s3:PutObject</code> na <code>models/*</code> i <code>serving/model.json</code>, sesja maks. 1 h</td></tr>
+<tr><td>trust policy</td><td><code>aud = sts.amazonaws.com</code>, <code>sub = repo:Veracept@106467557/ai-cicd-iris@1466635340:ref:refs/heads/main</code></td></tr>
+</tbody></table></div>
+<p>Publikacja z zaufanej gałęzi jest pilnowana podwójnie: warunkiem w workflow i trust policy w AWS. Nawet zmieniony workflow uruchomiony z PR nie dostanie roli, bo jego token ma inny <code>sub</code>.</p>
+<details class="hint"><summary>Podpowiedź do tej części</summary><div>
+<ul>
+<li>Pierwsza próba deployu skończyła się <code>Not authorized to perform sts:AssumeRoleWithWebIdentity</code>. CloudTrail pokazał prawdziwy <code>sub</code>: repo używa formatu <em>immutable subject</em> z numerycznymi ID właściciela (<code>106467557</code>) i repo (<code>1466635340</code>). Po dopasowaniu trust policy <a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48566928500">ponowna próba</a> przeszła.</li>
+<li>Zaleta tego formatu: gdyby ktoś usunął repo i założył nowe o tej samej nazwie, dostałby nowe ID i nie przejąłby roli.</li>
+<li>Workflow używa <code>aws s3 cp</code>, a nie <code>sync</code>. <code>sync</code> wymagałby dodatkowo <code>s3:ListBucket</code>, a rola ma tylko zapis.</li>
+<li>W GitHubie są wyłącznie Variables (ARN roli, region, nazwa bucketa). To nie są tajemnice. Bez pasującego tokena nic się z nimi nie zrobi.</li>
+</ul></div></details>
+</section>
+
+<section id="api">
+<h2><a class="h" href="#api">#</a>4. Lambda i API Gateway</h2>
+<p>Pakowanie scikit-learn do Lambdy to ok. 200 MB przy limicie 250 MB. Dlatego trening zapisuje las także jako JSON: każde drzewo to tablice z progami i rozkładem klas. Lambda przechodzi te drzewa w czystym Pythonie. Paczka waży ok. 3 kB, a test porównuje wyniki ze scikit-learn na wszystkich 150 próbkach. Wejście jest rzutowane na <code>float32</code>, tak jak robi to scikit-learn.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Zasób</th><th>Konfiguracja</th></tr></thead>
+<tbody>
+<tr><td>Lambda <code>iris-predict</code></td><td>Python 3.12, arm64, 256 MB, timeout 10 s, model z S3 z pamięcią podręczną 5 min</td></tr>
+<tr><td>rola <code>iris-predict-lambda-role</code></td><td><code>s3:GetObject</code> tylko na <code>serving/model.json</code> + logi tylko do własnej grupy</td></tr>
+<tr><td>HTTP API <code>iris-predict-api</code></td><td>trasa <code>POST /predict</code>, throttling 10 żądań/s, burst 20</td></tr>
+<tr><td>log group</td><td><code>/aws/lambda/iris-predict</code>, retencja 14 dni</td></tr>
+<tr><td>kod</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/serving/handler.py">serving/handler.py</a>, <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/serving/predictor.py">serving/predictor.py</a>, <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/tests/test_serving.py">tests/test_serving.py</a></td></tr>
+</tbody></table></div>
+<h3>Zapytania (bash / Git Bash)</h3>
+<div class="code"><button class="copy" type="button">Kopiuj</button><pre><code>U=https://dfiksalqvj.execute-api.eu-north-1.amazonaws.com/predict
+
+# poprawne dane: trzy gatunki
+curl -s -X POST $U -H "Content-Type: application/json" \
+  -d '{"features": [[5.1,3.5,1.4,0.2], [6.0,2.9,4.5,1.5], [6.9,3.1,5.4,2.1]]}'
+
+# niepoprawne dane: za mało cech -> 400
+curl -s -w "  [HTTP %{http_code}]\n" -X POST $U -H "Content-Type: application/json" \
+  -d '{"features": [[5.1,3.5,1.4]]}'
+
+# niepoprawne dane: tekst zamiast liczby -> 400
+curl -s -w "  [HTTP %{http_code}]\n" -X POST $U -H "Content-Type: application/json" \
+  -d '{"features": [["abc",3.5,1.4,0.2]]}'</code></pre></div>
+<h3>Zapytania (PowerShell)</h3>
+<div class="code"><button class="copy" type="button">Kopiuj</button><pre><code>$U = "https://dfiksalqvj.execute-api.eu-north-1.amazonaws.com/predict"
+Invoke-RestMethod -Method Post -Uri $U -ContentType "application/json" `
+  -Body '{"features": [[5.1,3.5,1.4,0.2], [6.9,3.1,5.4,2.1]]}'
+Invoke-RestMethod -Method Post -Uri $U -ContentType "application/json" `
+  -Body '{"features": [[-1,3.5,1.4,0.2]]}'   # 400: wartość ujemna</code></pre></div>
+<div class="tbl"><table>
+<thead><tr><th>Wejście</th><th>Status</th><th>Odpowiedź</th></tr></thead>
+<tbody>
+<tr><td>3 poprawne próbki</td><td><span class="st ok">200</span></td><td><code>{"predictions": ["setosa", "versicolor", "virginica"], "probabilities": […], "model": {"commit": "…", "accuracy": 0.9}}</code></td></tr>
+<tr><td>to nie JSON</td><td><span class="st bad">400</span></td><td>Treść żądania nie jest poprawnym JSON-em.</td></tr>
+<tr><td>brak <code>features</code></td><td><span class="st bad">400</span></td><td>Brak pola 'features' w treści żądania.</td></tr>
+<tr><td>3 cechy zamiast 4</td><td><span class="st bad">400</span></td><td>Próbka 0 musi mieć 4 cechy, otrzymano 3.</td></tr>
+<tr><td>tekst</td><td><span class="st bad">400</span></td><td>Próbka 0: wszystkie cechy muszą być liczbami.</td></tr>
+<tr><td>wartość ujemna</td><td><span class="st bad">400</span></td><td>Próbka 0: wymiary kwiatu nie mogą być ujemne.</td></tr>
+<tr><td>GET zamiast POST</td><td><span class="st bad">404</span></td><td>trasa nie istnieje</td></tr>
+</tbody></table></div>
+<details class="hint"><summary>Podpowiedź do tej części</summary><div>
+<ul>
+<li>Pole <code>model.commit</code> w odpowiedzi łączy API z konkretnym przebiegiem CI. Ten sam hash jest w nazwie folderu w S3 i w historii commitów.</li>
+<li>Po nowym deployu Lambda może jeszcze do 5 minut odpowiadać poprzednim modelem (pamięć podręczna).</li>
+<li>W Postmanie: metoda POST, Body → raw → JSON, ten sam adres i treść co w curl.</li>
+<li>HTTP API zamiast REST API: ok. 70% taniej i prościej, a funkcje REST API (klucze, plany użycia) nie są tu potrzebne.</li>
+</ul></div></details>
+</section>
+
+<section id="bezpieczenstwo">
+<h2><a class="h" href="#bezpieczenstwo">#</a>5. Bezpieczeństwo i koszty</h2>
+<ul>
+<li>Brak kluczy i haseł w repozytorium. Logowanie wyłącznie przez OIDC z poświadczeniami ważnymi do 1 godziny.</li>
+<li>Minimalne uprawnienia: rola GitHuba nie czyta, nie listuje i nie usuwa. Rola Lambdy czyta jeden plik.</li>
+<li>Bucket prywatny i szyfrowany. API ma limit żądań, a błędy 500 nie ujawniają szczegółów wewnętrznych.</li>
+<li>Budżet <code>ai-cicd-iris-monthly</code>: 5 USD miesięcznie, e-mail przy 80% kosztów rzeczywistych i przy prognozie powyżej 100%.</li>
+</ul>
+<div class="tbl"><table>
+<thead><tr><th>Usługa</th><th>Zużycie w projekcie</th><th>Koszt</th></tr></thead>
+<tbody>
+<tr><td>S3</td><td>kilkaset kB, kilkadziesiąt zapisów</td><td>ułamki centa</td></tr>
+<tr><td>Lambda</td><td>pojedyncze wywołania</td><td>w darmowym limicie</td></tr>
+<tr><td>HTTP API</td><td>pojedyncze żądania</td><td>ok. 1 USD za milion żądań</td></tr>
+<tr><td>CloudWatch Logs</td><td>retencja 14 dni</td><td>minimalny</td></tr>
+<tr><td>IAM, OIDC, Budgets</td><td>—</td><td>bezpłatne</td></tr>
+</tbody></table></div>
+<details class="hint"><summary>Usunięcie zasobów po projekcie</summary><div>
+<div class="code"><button class="copy" type="button">Kopiuj</button><pre><code>P="--profile ai-cicd-iris --region eu-north-1"
+aws apigatewayv2 delete-api --api-id dfiksalqvj $P
+aws lambda delete-function --function-name iris-predict $P
+aws logs delete-log-group --log-group-name /aws/lambda/iris-predict $P
+aws iam delete-role-policy --role-name iris-predict-lambda-role --policy-name read-model-write-logs $P
+aws iam delete-role --role-name iris-predict-lambda-role $P
+aws iam delete-role-policy --role-name github-actions-ai-cicd-iris --policy-name s3-put-models $P
+aws iam delete-role --role-name github-actions-ai-cicd-iris $P
+aws iam delete-open-id-connect-provider --open-id-connect-provider-arn arn:aws:iam::961626812375:oidc-provider/token.actions.githubusercontent.com $P
+aws s3 rb s3://ai-cicd-iris-961626812375-eu-north-1-an --force $P
+aws budgets delete-budget --account-id 961626812375 --budget-name ai-cicd-iris-monthly $P</code></pre></div>
+<p>Kolejność ma znaczenie: polityki inline trzeba usunąć przed rolą, a <code>--force</code> opróżnia bucket przed jego usunięciem.</p>
+</div></details>
+</section>
+
+<section id="wymagania">
+<h2><a class="h" href="#wymagania">#</a>Mapa wymagań z treści zadania</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Wymaganie</th><th>Stan</th><th>Dowód</th></tr></thead>
+<tbody>
+<tr><td>Repo z modelem klasyfikacyjnym</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py">src/model.py</a></td></tr>
+<tr><td>Zależności i testy, w tym złe dane</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/requirements.txt">requirements.txt</a>, <a href="https://github.com/Veracept/ai-cicd-iris/tree/main/tests">tests/</a></td></tr>
+<tr><td>Trening w GitHub Actions</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L51-L55">krok „Trening i ocena”</a></td></tr>
+<tr><td>Workflow na push i PR</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/actions">Actions</a>, <a href="https://github.com/Veracept/ai-cicd-iris/pull/1/checks">checks PR #1</a></td></tr>
+<tr><td>Próg jakości ≥ 0.85</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573194087">czerwony przebieg</a></td></tr>
+<tr><td>Artefakty z retencją</td><td><span class="st ok">✓</span></td><td>14 dni, <a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573660169">sekcja Artifacts</a></td></tr>
+<tr><td>Nieudany przebieg + poprawka</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/pull/1">PR #1</a></td></tr>
+<tr><td>Bucket S3</td><td><span class="st ok">✓</span></td><td><a href="https://eu-north-1.console.aws.amazon.com/s3/buckets/ai-cicd-iris-961626812375-eu-north-1-an?region=eu-north-1&amp;tab=objects">konsola S3</a></td></tr>
+<tr><td>Rola IAM z zapisem tylko do bucketa</td><td><span class="st ok">✓</span></td><td><a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-ai-cicd-iris?section=permissions">uprawnienia roli</a></td></tr>
+<tr><td>OIDC bez stałych kluczy</td><td><span class="st ok">✓</span></td><td><a href="https://console.aws.amazon.com/iam/home#/identity_providers/details/OPENID/arn%3Aaws%3Aiam%3A%3A961626812375%3Aoidc-provider%2Ftoken.actions.githubusercontent.com">dostawca OIDC</a></td></tr>
+<tr><td>Wysyłka do S3 tylko z main</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L72-L79">warunek</a> + trust policy</td></tr>
+<tr><td>Usuwanie starych plików</td><td><span class="st ok">✓</span></td><td><a href="https://eu-north-1.console.aws.amazon.com/s3/buckets/ai-cicd-iris-961626812375-eu-north-1-an?region=eu-north-1&amp;tab=management">lifecycle</a></td></tr>
+<tr><td>Lambda z predykcją (opcja)</td><td><span class="st ok">✓</span></td><td><a href="https://eu-north-1.console.aws.amazon.com/lambda/home?region=eu-north-1#/functions/iris-predict?tab=code">iris-predict</a></td></tr>
+<tr><td>Endpoint HTTP z JSON (opcja)</td><td><span class="st ok">✓</span></td><td><a href="#api">curl powyżej</a></td></tr>
+<tr><td>Alert budżetowy</td><td><span class="st ok">✓</span></td><td><a href="https://us-east-1.console.aws.amazon.com/costmanagement/home#/budgets">AWS Budgets</a></td></tr>
+<tr><td>Usunięcie zasobów po projekcie</td><td><span class="st">po prezentacji</span></td><td><a href="#bezpieczenstwo">lista poleceń</a></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="pytania">
+<h2><a class="h" href="#pytania">#</a>Pytania, które mogą paść</h2>
+<details class="q"><summary>Dlaczego OIDC, a nie klucze dostępu w sekretach GitHuba?</summary><div><p>Klucz IAM jest ważny, dopóki ktoś go nie usunie: wyciek z logu lub forka daje stały dostęp. Token OIDC żyje kilka minut, jest przypisany do repo i gałęzi, a poświadczenia AWS wygasają po godzinie. Nie ma czego rotować ani czego ukraść z repozytorium.</p></div></details>
+<details class="q"><summary>Co jeśli ktoś w PR zmieni workflow tak, żeby deploy ruszył?</summary><div><p>Token z PR ma <code>sub</code> zakończony <code>pull_request</code>, a trust policy przyjmuje tylko <code>ref:refs/heads/main</code>. AWS odmówi wydania poświadczeń niezależnie od treści workflow.</p></div></details>
+<details class="q"><summary>Dlaczego accuracy 0.90, a nie 1.0?</summary><div><p>Zbiór testowy to 30 kwiatów, model myli się na 3. Versicolor i virginica częściowo się nakładają, więc kilka błędów jest typowe. Stałe ziarno daje ten sam wynik przy każdym uruchomieniu, dlatego bramka nie „miga”.</p></div></details>
+<details class="q"><summary>Skąd pewność, że Lambda liczy to samo co scikit-learn?</summary><div><p>Test <code>test_json_model_matches_sklearn_on_whole_dataset</code> porównuje etykiety i prawdopodobieństwa dla wszystkich 150 próbek, z tolerancją 1e-9. Uruchamia się w każdym przebiegu CI.</p></div></details>
+<details class="q"><summary>Co stanie się z modelem dla API po 30 dniach?</summary><div><p>Nic. Lifecycle obejmuje tylko prefiks <code>models/</code>, a Lambda czyta <code>serving/model.json</code>, nadpisywany przy każdym deployu. Historyczne wersje wygasają, aktualna zostaje.</p></div></details>
+<details class="q"><summary>Jak wrócić do starszego modelu?</summary><div><p>Każdy udany deploy z ostatnich 30 dni leży w <code>models/&lt;commit&gt;/</code>. Skopiowanie wybranego <code>model.json</code> na <code>serving/model.json</code> przełącza API na tę wersję w ciągu 5 minut.</p></div></details>
+<details class="q"><summary>Ile to kosztuje i co chroni przed niespodzianką?</summary><div><p>Przy ruchu z zajęć praktycznie zero. Konto jest na planie Free Tier. Budżet 5 USD wysyła e-mail przy 80% kosztów i przy złej prognozie, a throttling API ogranicza skutki ewentualnego ataku botów.</p></div></details>
+<details class="q"><summary>Dlaczego region eu-north-1?</summary><div><p>To region przypisany do projektu AWS. Wszystkie zasoby regionalne (S3, Lambda, API Gateway, logi) są w nim, bez ruchu między regionami. IAM i Budgets są globalne.</p></div></details>
+</section>
+
+</main>
+<footer><div class="wrap">Stan na 10 grudnia 2026 · ostatni deploy: commit <a href="https://github.com/Veracept/ai-cicd-iris/commit/7f8949f">7f8949f</a> · szczegóły techniczne w <a href="https://github.com/Veracept/ai-cicd-iris#readme">README</a></div></footer>
+
+<script>
+{
+  for (const btn of document.querySelectorAll('.copy')) {
+    btn.addEventListener('click', async () => {
+      const text = btn.nextElementSibling.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Skopiowano';
+      } catch (e) {
+        btn.textContent = 'Zaznacz i skopiuj';
+      }
+      setTimeout(() => { btn.textContent = 'Kopiuj'; }, 1800);
+    });
+  }
+}
+</script>
+</body>
+</html>
