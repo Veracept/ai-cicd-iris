@@ -87,6 +87,38 @@ def evaluate_model(model, x_test, y_test):
     return float(accuracy_score(y_test, predictions))
 
 
+def export_model_json(model):
+    """Zamienia wytrenowany las losowy na słownik gotowy do zapisu jako JSON.
+
+    Każde drzewo to kilka tablic (struktura `tree_` ze scikit-learn):
+      - left / right - indeksy dzieci węzła (-1 oznacza liść),
+      - feature / threshold - która cecha i jaki próg decyduje o kierunku,
+      - value - rozkład klas w węźle (używany w liściach).
+    Taki plik wczytuje Lambda (`serving/predictor.py`) w czystym Pythonie,
+    bez numpy i scikit-learn, więc paczka funkcji ma kilka kilobajtów.
+    """
+    trees = []
+    for estimator in model.estimators_:
+        tree = estimator.tree_
+        values = tree.value[:, 0, :]  # kształt: (liczba węzłów, liczba klas)
+        sums = values.sum(axis=1, keepdims=True)
+        trees.append(
+            {
+                "left": tree.children_left.tolist(),
+                "right": tree.children_right.tolist(),
+                "feature": tree.feature.tolist(),
+                "threshold": tree.threshold.tolist(),
+                "value": (values / sums).tolist(),
+            }
+        )
+    return {
+        "format": "iris-random-forest-v1",
+        "n_features": N_FEATURES,
+        "classes": [CLASS_NAMES[int(c)] for c in model.classes_],
+        "trees": trees,
+    }
+
+
 def predict(model, values):
     """Zwraca nazwy gatunków dla podanych próbek, np. ["setosa"].
 

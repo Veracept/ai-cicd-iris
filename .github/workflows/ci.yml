@@ -100,4 +100,14 @@ jobs:
         run: |
           aws s3 cp artifacts/model.joblib "s3://${S3_BUCKET}/models/${GITHUB_SHA}/model.joblib"
           aws s3 cp artifacts/report.json  "s3://${S3_BUCKET}/models/${GITHUB_SHA}/report.json"
+          aws s3 cp artifacts/model.json   "s3://${S3_BUCKET}/models/${GITHUB_SHA}/model.json"
           echo "Wysłano do s3://${S3_BUCKET}/models/${GITHUB_SHA}/"
+
+      - name: Publikacja modelu dla API (AWS Lambda)
+        env:
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+        # Lambda czyta zawsze serving/model.json - nadpisujemy go najnowszym modelem.
+        # Plik leży poza prefiksem models/, więc reguła lifecycle go nie usunie.
+        run: |
+          aws s3 cp artifacts/model.json "s3://${S3_BUCKET}/serving/model.json"
+          echo "Model dla API: s3://${S3_BUCKET}/serving/model.json"

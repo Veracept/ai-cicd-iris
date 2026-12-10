@@ -8,7 +8,8 @@ Co robi:
   2. Liczy accuracy na danych testowych.
   3. Zawsze zapisuje raport `artifacts/report.json` (także gdy model jest za słaby,
      żeby było widać, DLACZEGO workflow się nie udał).
-  4. Zapisuje model `artifacts/model.joblib` tylko wtedy, gdy accuracy >= progu.
+  4. Zapisuje model `artifacts/model.joblib` (oraz jego wersję JSON `model.json`
+     dla AWS Lambda) tylko wtedy, gdy accuracy >= progu.
   5. Gdy accuracy < progu, kończy się kodem błędu 1 -> workflow zostaje
      oznaczony na czerwono i kolejne kroki (np. wysyłka do S3) się nie wykonują.
 """
@@ -23,7 +24,14 @@ from pathlib import Path
 import joblib
 import sklearn
 
-from src.model import RANDOM_STATE, TEST_SIZE, evaluate_model, load_data, train_model
+from src.model import (
+    RANDOM_STATE,
+    TEST_SIZE,
+    evaluate_model,
+    export_model_json,
+    load_data,
+    train_model,
+)
 
 # Folder na wyniki - ten sam folder GitHub Actions zapisuje jako artefakt.
 ARTIFACTS_DIR = Path("artifacts")
@@ -98,6 +106,11 @@ def main():
 
     # 4. Model zapisujemy dopiero po przejściu bramki jakości.
     joblib.dump(model, ARTIFACTS_DIR / "model.joblib")
+    # Ten sam model w formacie JSON - dla funkcji AWS Lambda (bez scikit-learn).
+    exported = export_model_json(model)
+    exported["accuracy"] = report["accuracy"]
+    exported["commit"] = report["commit"]
+    (ARTIFACTS_DIR / "model.json").write_text(json.dumps(exported), encoding="utf-8")
     print(f"OK: accuracy {accuracy:.4f} >= {args.min_accuracy}. Model zapisany.")
 
 

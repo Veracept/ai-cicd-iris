@@ -54,7 +54,9 @@ Dopóki w repozytorium nie ma zmiennej `AWS_ROLE_ARN`, job `deploy` jest pomijan
    Ręcznie: `aws s3 rm s3://<bucket>/models/<commit>/ --recursive`.
 3. IAM → Identity provider (OIDC): `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
 4. Rola IAM `github-actions-ai-cicd-iris`:
-   - trust policy: tylko `repo:Veracept/ai-cicd-iris:ref:refs/heads/main`,
+   - trust policy: tylko `repo:Veracept@106467557/ai-cicd-iris@1466635340:ref:refs/heads/main`
+     (repozytorium używa formatu *immutable subject* z ID właściciela i repo - po usunięciu
+     i ponownym założeniu repo o tej samej nazwie nowe repo NIE przejmie roli),
    - uprawnienia (polityka inline `s3-put-models`): tylko `s3:PutObject` na
      `arn:aws:s3:::ai-cicd-iris-961626812375-eu-north-1-an/models/*`,
    - maksymalna długość sesji: 1 h.
