@@ -9,6 +9,7 @@ __pycache__/
 # Model ma być trenowany w GitHub Actions, dlatego NIE trzymamy go w repozytorium.
 artifacts/
 *.joblib
+lambda.zip
 
 # --- Sekrety (nigdy nie commitujemy kluczy ani haseł) ---
 .env
