@@ -50,6 +50,8 @@ jobs:
 
       - name: Trening i ocena modelu
         # Skrypt kończy się błędem, jeśli accuracy < MIN_ACCURACY -> job "build" jest czerwony.
+        # Domyślne parametry (100 drzew, bez limitu głębokości). Próba "przyspieszenia"
+        # do 1 drzewa o głębokości 1 dała accuracy 0.6667 i zatrzymała pipeline (PR #1).
         run: python -m src.train --min-accuracy "$MIN_ACCURACY"
 
       - name: Zapis modelu i raportu jako artefakt
