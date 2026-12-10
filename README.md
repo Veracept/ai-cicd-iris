@@ -49,11 +49,15 @@ Dopóki w repozytorium nie ma zmiennej `AWS_ROLE_ARN`, job `deploy` jest pomijan
 ## Konfiguracja AWS
 
 1. Bucket S3: `ai-cicd-iris-961626812375-eu-north-1-an` (region `eu-north-1`), publiczny dostęp zablokowany.
-2. Lifecycle: obiekty z prefiksu `models/` usuwane po 30 dniach.
+2. Lifecycle: reguła `expire-old-models` usuwa obiekty z prefiksu `models/` po 30 dniach,
+   reguła `abort-incomplete-mpu` sprząta nieukończone uploady multipart po 1 dniu.
+   Ręcznie: `aws s3 rm s3://<bucket>/models/<commit>/ --recursive`.
 3. IAM → Identity provider (OIDC): `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
 4. Rola IAM `github-actions-ai-cicd-iris`:
    - trust policy: tylko `repo:Veracept/ai-cicd-iris:ref:refs/heads/main`,
-   - uprawnienia: tylko `s3:PutObject` na `arn:aws:s3:::ai-cicd-iris-961626812375-eu-north-1-an/*`.
+   - uprawnienia (polityka inline `s3-put-models`): tylko `s3:PutObject` na
+     `arn:aws:s3:::ai-cicd-iris-961626812375-eu-north-1-an/models/*`,
+   - maksymalna długość sesji: 1 h.
 5. GitHub → Settings → Secrets and variables → Actions → **Variables**:
 
 | Nazwa | Wartość |
