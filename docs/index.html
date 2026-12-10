@@ -211,8 +211,8 @@ th,td{padding:6px 6px}
 <div class="tbl"><table class="stack">
 <thead><tr><th>Plik</th><th>Rola</th></tr></thead>
 <tbody>
-<tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py"><code>src/model.py</code></a></td><td>dane, <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py#L21">walidacja wejścia</a>, trening, ocena, <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py#L90">eksport do JSON</a></td></tr>
-<tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/train.py"><code>src/train.py</code></a></td><td>trening + raport + <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/train.py#L99-L105">bramka jakości (exit 1)</a></td></tr>
+<tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py"><code>src/model.py</code></a></td><td>dane, <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py#L30">walidacja wejścia</a>, trening, ocena, <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py#L107">eksport do JSON</a></td></tr>
+<tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/train.py"><code>src/train.py</code></a></td><td>trening + raport + <a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/train.py#L102-L108">bramka jakości (exit 1)</a></td></tr>
 <tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/tests/test_model.py"><code>tests/test_model.py</code></a></td><td>trening, jakość, predykcja i 9 rodzajów złych danych</td></tr>
 <tr><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/requirements.txt"><code>requirements.txt</code></a></td><td>zależności z zakresami wersji</td></tr>
 </tbody></table></div>
@@ -231,18 +231,18 @@ th,td{padding:6px 6px}
 <div class="tbl"><table>
 <thead><tr><th>Element</th><th>Gdzie w pliku</th></tr></thead>
 <tbody>
-<tr><td>wyzwalacze push / pull_request</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L12-L17">L12–17</a></td></tr>
-<tr><td>domyślnie tylko odczyt kodu</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L20-L21">L20–21</a></td></tr>
-<tr><td>próg <code>MIN_ACCURACY: 0.85</code></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L24">L24</a></td></tr>
-<tr><td>ruff → pytest → trening</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L45-L55">L45–55</a></td></tr>
-<tr><td>artefakt, <code>retention-days: 14</code></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L57-L65">L57–65</a></td></tr>
-<tr><td>warunek publikacji (push + main)</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L72-L79">L72–79</a></td></tr>
-<tr><td><code>id-token: write</code> dla OIDC</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L81-L83">L81–83</a></td></tr>
+<tr><td>wyzwalacze push / pull_request</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L15-L20">L15–20</a></td></tr>
+<tr><td>domyślnie tylko odczyt kodu</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L23-L24">L23–24</a></td></tr>
+<tr><td>próg <code>MIN_ACCURACY: 0.85</code></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L27">L27</a></td></tr>
+<tr><td>ruff → pytest → trening</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L48-L58">L48–58</a></td></tr>
+<tr><td>artefakt, <code>retention-days: 14</code></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L60-L68">L60–68</a></td></tr>
+<tr><td>warunek publikacji (push + main)</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L75-L82">L75–82</a></td></tr>
+<tr><td><code>id-token: write</code> dla OIDC</td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L84-L86">L84–86</a></td></tr>
 </tbody></table></div>
 <details class="hint"><summary>Podpowiedź do tej części</summary><div>
 <ul>
 <li>Krok z artefaktem ma <code>if: always()</code>, więc raport zapisuje się nawet po czerwonym treningu. Widać to w sekcji Artifacts nieudanego przebiegu.</li>
-<li>W zakładce Actions przy przebiegu z PR job <code>deploy</code> jest szary („skipped”). To warunek z L72–79, a nie błąd.</li>
+<li>W zakładce Actions przy przebiegu z PR job <code>deploy</code> jest szary („skipped”). To warunek z L75–82, a nie błąd.</li>
 <li>Uprawnienie <code>id-token: write</code> ma tylko job <code>deploy</code>. Job <code>build</code> nie może nawet poprosić o token AWS.</li>
 </ul></div></details>
 </section>
@@ -387,7 +387,7 @@ aws budgets delete-budget --account-id 961626812375 --budget-name ai-cicd-iris-m
 <tbody>
 <tr><td>Repo z modelem klasyfikacyjnym</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/src/model.py">src/model.py</a></td></tr>
 <tr><td>Zależności i testy, w tym złe dane</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/requirements.txt">requirements.txt</a>, <a href="https://github.com/Veracept/ai-cicd-iris/tree/main/tests">tests/</a></td></tr>
-<tr><td>Trening w GitHub Actions</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L51-L55">krok „Trening i ocena”</a></td></tr>
+<tr><td>Trening w GitHub Actions</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L54-L58">krok „Trening i ocena”</a></td></tr>
 <tr><td>Workflow na push i PR</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/actions">Actions</a>, <a href="https://github.com/Veracept/ai-cicd-iris/pull/1/checks">checks PR #1</a></td></tr>
 <tr><td>Próg jakości ≥ 0.85</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573194087">czerwony przebieg</a></td></tr>
 <tr><td>Artefakty z retencją</td><td><span class="st ok">✓</span></td><td>14 dni, <a href="https://github.com/Veracept/ai-cicd-iris/actions/runs/48573660169">sekcja Artifacts</a></td></tr>
@@ -395,7 +395,7 @@ aws budgets delete-budget --account-id 961626812375 --budget-name ai-cicd-iris-m
 <tr><td>Bucket S3</td><td><span class="st ok">✓</span></td><td><a href="https://eu-north-1.console.aws.amazon.com/s3/buckets/ai-cicd-iris-961626812375-eu-north-1-an?region=eu-north-1&amp;tab=objects">konsola S3</a></td></tr>
 <tr><td>Rola IAM z zapisem tylko do bucketa</td><td><span class="st ok">✓</span></td><td><a href="https://console.aws.amazon.com/iam/home#/roles/details/github-actions-ai-cicd-iris?section=permissions">uprawnienia roli</a></td></tr>
 <tr><td>OIDC bez stałych kluczy</td><td><span class="st ok">✓</span></td><td><a href="https://console.aws.amazon.com/iam/home#/identity_providers/details/OPENID/arn%3Aaws%3Aiam%3A%3A961626812375%3Aoidc-provider%2Ftoken.actions.githubusercontent.com">dostawca OIDC</a></td></tr>
-<tr><td>Wysyłka do S3 tylko z main</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L72-L79">warunek</a> + trust policy</td></tr>
+<tr><td>Wysyłka do S3 tylko z main</td><td><span class="st ok">✓</span></td><td><a href="https://github.com/Veracept/ai-cicd-iris/blob/main/.github/workflows/ci.yml#L75-L82">warunek</a> + trust policy</td></tr>
 <tr><td>Usuwanie starych plików</td><td><span class="st ok">✓</span></td><td><a href="https://eu-north-1.console.aws.amazon.com/s3/buckets/ai-cicd-iris-961626812375-eu-north-1-an?region=eu-north-1&amp;tab=management">lifecycle</a></td></tr>
 <tr><td>Lambda z predykcją (opcja)</td><td><span class="st ok">✓</span></td><td><a href="https://eu-north-1.console.aws.amazon.com/lambda/home?region=eu-north-1#/functions/iris-predict?tab=code">iris-predict</a></td></tr>
 <tr><td>Endpoint HTTP z JSON (opcja)</td><td><span class="st ok">✓</span></td><td><a href="#api">curl powyżej</a></td></tr>

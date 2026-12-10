@@ -1,14 +1,14 @@
 # Konfiguracja narzędzi (bez instalowania projektu jako paczki).
 
-[tool.pytest.ini_options]
+[tool.pytest.ini_options] # ustawienia pytest (uruchamianie testów)
 # Pozwala testom importować kod jako `from src.model import ...`.
-pythonpath = ["."]
-testpaths = ["tests"]
+pythonpath = ["."] # "." = główny folder repozytorium
+testpaths = ["tests"] # testów szukamy tylko w folderze tests/
 
-[tool.ruff]
-line-length = 88
-target-version = "py312"
+[tool.ruff] # ustawienia ruff (lintera)
+line-length = 88 # maksymalna długość linii kodu
+target-version = "py312" # sprawdzamy kod pod Pythona 3.12
 
-[tool.ruff.lint]
+[tool.ruff.lint] # które reguły lintera są włączone
 # E/F - błędy stylu i błędy logiczne (np. nieużywane importy), I - kolejność importów.
 select = ["E", "F", "I"]

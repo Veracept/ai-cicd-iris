@@ -1,18 +1,29 @@
+# Ten plik mówi gitowi, których plików NIE wysyłać do repozytorium.
+# Uwaga: komentarz musi być w osobnej linii (znak # na końcu linii byłby częścią nazwy).
+
 # --- Środowisko Pythona ---
+# lokalne środowisko wirtualne z zainstalowanymi bibliotekami (każdy tworzy własne)
 .venv/
+# skompilowane pliki Pythona (tworzą się same przy uruchamianiu)
 __pycache__/
 *.pyc
+# pamięć podręczna pytest i ruff
 .pytest_cache/
 .ruff_cache/
 
 # --- Wyniki treningu ---
 # Model ma być trenowany w GitHub Actions, dlatego NIE trzymamy go w repozytorium.
+# folder z modelem i raportem z treningu
 artifacts/
+# każdy zapisany model scikit-learn
 *.joblib
+# paczka z kodem Lambdy budowana lokalnie przed wgraniem do AWS
 lambda.zip
 
 # --- Sekrety (nigdy nie commitujemy kluczy ani haseł) ---
+# plik z prywatnymi zmiennymi środowiskowymi
 .env
+# lokalna konfiguracja i poświadczenia AWS CLI
 .aws/
 
 # --- Materiały z zajęć (PDF z treścią zadania, notatki) zostają tylko lokalnie ---

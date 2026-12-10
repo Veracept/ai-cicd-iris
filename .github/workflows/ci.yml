@@ -6,68 +6,71 @@
 #                 (TYLKO po udanym "build" i TYLKO przy push na main, nigdy z PR)
 #
 # Logowanie do AWS odbywa się przez OIDC - w repozytorium NIE ma żadnych kluczy AWS.
+#
+# Jak czytać ten plik: to YAML, czyli "klucz: wartość". Wcięcia (spacje) pokazują,
+# co do czego należy - tak jak foldery w folderach.
 
-name: AI CI-CD
+name: AI CI-CD # nazwa workflow widoczna w zakładce Actions na GitHubie
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch: # pozwala uruchomić workflow ręcznie z zakładki Actions
+on: # "on" = KIEDY workflow ma się uruchomić
+  push: # 1) gdy ktoś wypchnie (git push) commity...
+    branches: [main] # ...na gałąź main
+  pull_request: # 2) gdy ktoś otworzy lub zaktualizuje pull request...
+    branches: [main] # ...który ma trafić do main
+  workflow_dispatch: # 3) ręcznie, przyciskiem "Run workflow" w zakładce Actions
 
 # Domyślnie minimalne uprawnienia: tylko odczyt kodu repozytorium.
-permissions:
-  contents: read
+permissions: # co token GitHuba może zrobić w tym repo
+  contents: read # tylko czytać kod (nie może np. pushować ani zmieniać ustawień)
 
-env:
+env: # zmienne środowiskowe dostępne we wszystkich krokach
   MIN_ACCURACY: "0.85" # bramka jakości - poniżej tej wartości workflow kończy się błędem
 
-jobs:
+jobs: # "job" = grupa kroków wykonywana na jednej maszynie wirtualnej
   # -------------------------------------------------------------------------
   # JOB 1: sprawdzenie kodu, testy, trening i ocena modelu
   # -------------------------------------------------------------------------
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Pobranie kodu z repozytorium
-        uses: actions/checkout@v4
+  build: # nazwa joba (widoczna w Actions)
+    runs-on: ubuntu-latest # GitHub daje czystą maszynę z Linuxem na czas tego joba
+    steps: # kroki wykonywane po kolei; błąd w kroku zatrzymuje resztę
+      - name: Pobranie kodu z repozytorium # krok 1
+        uses: actions/checkout@v4 # gotowa akcja: kopiuje kod repo na maszynę
 
-      - name: Instalacja Pythona 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Instalacja Pythona 3.12 # krok 2
+        uses: actions/setup-python@v5 # gotowa akcja: instaluje Pythona
+        with: # parametry dla akcji
+          python-version: "3.12" # ta sama wersja co lokalnie
           cache: pip # przyspiesza kolejne przebiegi (pip nie pobiera wszystkiego od nowa)
 
-      - name: Instalacja zależności
-        run: python -m pip install -r requirements.txt
+      - name: Instalacja zależności # krok 3
+        run: python -m pip install -r requirements.txt # instaluje biblioteki z listy
 
-      - name: Kontrola kodu (ruff)
-        run: python -m ruff check .
+      - name: Kontrola kodu (ruff) # krok 4
+        run: python -m ruff check . # linter: szuka błędów i bałaganu w kodzie
 
-      - name: Testy jednostkowe (pytest)
-        run: python -m pytest -v
+      - name: Testy jednostkowe (pytest) # krok 5
+        run: python -m pytest -v # uruchamia wszystkie testy z folderu tests/
 
-      - name: Trening i ocena modelu
+      - name: Trening i ocena modelu # krok 6
         # Skrypt kończy się błędem, jeśli accuracy < MIN_ACCURACY -> job "build" jest czerwony.
         # Domyślne parametry (100 drzew, bez limitu głębokości). Próba "przyspieszenia"
         # do 1 drzewa o głębokości 1 dała accuracy 0.6667 i zatrzymała pipeline (PR #1).
         run: python -m src.train --min-accuracy "$MIN_ACCURACY"
 
-      - name: Zapis modelu i raportu jako artefakt
+      - name: Zapis modelu i raportu jako artefakt # krok 7
         # always() = wykonaj także po błędzie, żeby raport z nieudanego treningu był dostępny.
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4 # gotowa akcja: zapisuje pliki przy przebiegu
         with:
-          name: model-and-report
-          path: artifacts/
+          name: model-and-report # nazwa paczki do pobrania w sekcji "Artifacts"
+          path: artifacts/ # folder, który pakujemy (model + raport)
           retention-days: 14 # po 14 dniach GitHub sam usuwa artefakt
-          if-no-files-found: warn
+          if-no-files-found: warn # brak plików = ostrzeżenie, nie błąd
 
   # -------------------------------------------------------------------------
   # JOB 2: publikacja do Amazon S3 przez OIDC
   # -------------------------------------------------------------------------
-  deploy:
+  deploy: # drugi job - działa na OSOBNEJ, nowej maszynie
     needs: build # uruchamia się dopiero, gdy "build" zakończył się sukcesem
     # Warunki publikacji:
     #  - zdarzenie push (nie pull request),
@@ -77,28 +80,29 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       vars.AWS_ROLE_ARN != ''
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    runs-on: ubuntu-latest # znowu czysta maszyna z Linuxem
+    permissions: # uprawnienia tylko dla tego joba
+      contents: read # odczyt kodu
       id-token: write # pozwala pobrać token OIDC od GitHuba - bez tego logowanie do AWS nie zadziała
     steps:
-      - name: Pobranie artefaktu z joba build
-        uses: actions/download-artifact@v4
+      - name: Pobranie artefaktu z joba build # nowa maszyna nie ma plików z "build"...
+        uses: actions/download-artifact@v4 # ...więc pobieramy zapisany artefakt
         with:
-          name: model-and-report
-          path: artifacts/
+          name: model-and-report # ta sama nazwa co przy zapisie
+          path: artifacts/ # gdzie rozpakować pliki
 
       - name: Logowanie do AWS przez OIDC (bez stałych kluczy)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v4 # oficjalna akcja AWS
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }} # rola IAM, którą "przejmujemy"
+          aws-region: ${{ vars.AWS_REGION }} # region AWS (eu-north-1)
 
       - name: Wysyłka modelu i raportu do S3
-        env:
+        env: # zmienna z nazwą bucketa (z Settings -> Variables na GitHubie)
           S3_BUCKET: ${{ vars.S3_BUCKET }}
         # Każdy commit trafia do osobnego folderu: models/<hash commita>/
         # Używamy "cp" (wymaga tylko s3:PutObject), a nie "sync" (wymagałby s3:ListBucket).
+        # GITHUB_SHA = pełny identyfikator (hash) commita, który uruchomił workflow.
         run: |
           aws s3 cp artifacts/model.joblib "s3://${S3_BUCKET}/models/${GITHUB_SHA}/model.joblib"
           aws s3 cp artifacts/report.json  "s3://${S3_BUCKET}/models/${GITHUB_SHA}/report.json"
